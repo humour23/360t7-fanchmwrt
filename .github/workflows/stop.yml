@@ -1,0 +1,19 @@
+name: stop-360t7
+
+on:
+  push:
+    paths:
+      - ".github/workflows/stop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-360t7
+  cancel-in-progress: true
+
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "已取消 360T7 构建"

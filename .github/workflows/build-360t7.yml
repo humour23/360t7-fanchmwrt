@@ -1,0 +1,126 @@
+name: Build FanchmWrt for 360T7
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: "FanchmWrt 源码仓库"
+        required: false
+        default: "https://github.com/fanchmwrt/fanchmwrt-snapshot.git"
+      ref:
+        description: "分支（26.11 snapshot 为最新，25.12.6 为正式线）"
+        required: false
+        default: "fanchmwrt-26.11"
+      jobs:
+        description: "并行编译数"
+        required: false
+        default: "4"
+      budget_min:
+        description: "单次编译时间预算（分钟）"
+        required: false
+        default: "315"
+  push:
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - "files/**"
+      - ".github/workflows/build-360t7.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-360t7
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: FanchmWrt / 360T7
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    env:
+      SRC: ${{ github.workspace }}/openwrt
+      REPO_URL: ${{ github.event.inputs.repo_url || 'https://github.com/fanchmwrt/fanchmwrt-snapshot.git' }}
+      REF: ${{ github.event.inputs.ref || 'fanchmwrt-26.11' }}
+      JOBS: ${{ github.event.inputs.jobs || '4' }}
+      BUDGET_MIN: ${{ github.event.inputs.budget_min || '315' }}
+      CCACHE_MAXSIZE: 2G
+
+    steps:
+      - name: 检出配方仓库
+        uses: actions/checkout@v4
+
+      - name: 清理磁盘 / 安装依赖 / 加 swap
+        run: bash scripts/env.sh
+
+      - name: 拉取 FanchmWrt 源码
+        run: |
+          git clone --depth 1 -b "$REF" "$REPO_URL" "$SRC"
+          cd "$SRC"
+          echo "HEAD: $(git log -1 --format='%H %ci %s')"
+
+      - name: 恢复 dl 下载缓存
+        uses: actions/cache@v4
+        with:
+          path: openwrt/dl
+          key: dl-${{ env.REF }}-v1
+          restore-keys: |
+            dl-${{ env.REF }}-
+            dl-
+
+      - name: 恢复工具链缓存
+        uses: actions/cache@v4
+        with:
+          path: |
+            openwrt/staging_dir
+            openwrt/build_dir/host
+          key: toolchain-${{ env.REF }}-${{ github.run_id }}
+          restore-keys: |
+            toolchain-${{ env.REF }}-
+
+      - name: 生成适配树（feeds + .config）
+        run: bash scripts/prepare.sh
+
+      - name: 前置验证 fwx 栈能否编过
+        run: |
+          set -o pipefail
+          cd "$SRC"
+          make -j"$JOBS" package/fcm/fwx/compile package/fcm/shortcut-fe/compile 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+
+      - name: 编译固件
+        run: bash scripts/build.sh
+
+      - name: 汇总产物
+        if: always()
+        run: bash scripts/summarize.sh
+
+      - name: 上传固件
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-360t7
+          path: out
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: 发布 Release（方便手机直接下载）
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="360t7-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" out/*.itb out/*.bin out/*.fip out/sha256sums \
+            --title "FanchmWrt 360T7 ${tag#360t7-}" \
+            --notes "全功能 wpad-openssl（802.11k/v，11v BSS Transition 默认开启）。含普通 NAND 与 UBI 两个变体。源码 ${REF} @ $(cd "$SRC" && git rev-parse --short HEAD)。" \
+            || echo "release 发布失败（不影响 artifact）"
+
+      - name: 上传编译日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: |
+            build.log
+            openwrt/.config
+          if-no-files-found: warn
+          retention-days: 30

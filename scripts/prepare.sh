@@ -6,6 +6,17 @@ SRC="${SRC:?SRC 未设置}"
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SRC"
 
+# 摘掉 video feed：它里面的 qt5/qt6 Config.in 存在 kconfig 递归依赖，
+# 会让 make defconfig 直接 exit 1 中断（Run #2 的真因）。
+# 路由器固件用不到 ffmpeg/gstreamer/qt，去掉不影响任何已选包。
+echo "=== 0/7 移除 video feed（规避 qt5/qt6 的 kconfig 递归依赖） ==="
+if grep -q '^src-git video ' feeds.conf.default; then
+	sed -i 's|^src-git video |# src-git video |' feeds.conf.default
+	echo "  已禁用 video feed"
+else
+	echo "  video feed 已不在 feeds.conf.default 中"
+fi
+
 echo "=== 1/7 设备定义检查 ==="
 grep -q 'Device/qihoo_360t7$' target/linux/mediatek/image/filogic.mk \
   || { echo "ERROR: 该分支不含 qihoo_360t7 设备定义"; exit 1; }

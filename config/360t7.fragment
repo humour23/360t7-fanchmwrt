@@ -3,11 +3,13 @@
 # 一次编译产出两个变体：普通 NAND 布局 + UBI 布局
 
 # ---- 目标与设备 ----
+# 两个变体用 multi-profile 同时选中；单 profile 的 choice 只能选一个设备
 CONFIG_TARGET_mediatek=y
 CONFIG_TARGET_mediatek_filogic=y
-CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7=y
-CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y
-CONFIG_TARGET_MULTI_PROFILE=n
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_ALL_PROFILES=n
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7=y
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y
 
 # ---- 界面与语言 ----
 CONFIG_LUCI_LANG_zh_Hans=y

@@ -81,12 +81,6 @@ jobs:
       - name: 生成适配树（feeds + .config）
         run: bash scripts/prepare.sh
 
-      - name: 前置验证 fwx 栈能否编过
-        run: |
-          set -o pipefail
-          cd "$SRC"
-          make -j"$JOBS" package/fcm/fwx/compile package/fcm/shortcut-fe/compile 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
-
       - name: 编译固件
         run: bash scripts/build.sh
 

@@ -7,7 +7,7 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SRC"
 
 # 摘掉 video feed：它里面的 qt5/qt6 Config.in 存在 kconfig 递归依赖，
-# 会让 make defconfig 直接 exit 1 中断（Run #2 的真因）。
+# 会让 make defconfig 直接 exit 1 中断。
 # 路由器固件用不到 ffmpeg/gstreamer/qt，去掉不影响任何已选包。
 echo "=== 0/7 移除 video feed（规避 qt5/qt6 的 kconfig 递归依赖） ==="
 if grep -q '^src-git video ' feeds.conf.default; then
@@ -43,13 +43,17 @@ else
     exit 1
 fi
 
+# 注意：单 profile 的设备选择是 kconfig 的 choice，同一次只能选一个设备；
+# 要一次编出普通 NAND + UBI 两个变体，必须开 multi-profile 并用
+# CONFIG_TARGET_DEVICE_<conf>_<id> 形式逐个勾选。
 echo "=== 6/7 生成 .config ==="
 cat >.config <<'EOF'
 CONFIG_TARGET_mediatek=y
 CONFIG_TARGET_mediatek_filogic=y
-CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7=y
-CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y
-CONFIG_TARGET_MULTI_PROFILE=n
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_ALL_PROFILES=n
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7=y
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y
 EOF
 make defconfig >/dev/null
 cat "$KIT/config/360t7.fragment" >>.config
@@ -57,8 +61,9 @@ make defconfig >/dev/null
 
 echo "=== 7/7 关键开关校核 ==="
 must=(
-    "CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7=y"
-    "CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y"
+    "CONFIG_TARGET_MULTI_PROFILE=y"
+    "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7=y"
+    "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_qihoo_360t7-ubi=y"
     "CONFIG_PACKAGE_luci-theme-fanchmwrt=y"
     "CONFIG_PACKAGE_kmod-fwx=y"
     "CONFIG_PACKAGE_kmod-shortcut-fe=y"

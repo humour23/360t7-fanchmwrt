@@ -30,6 +30,16 @@ CONFIG_PACKAGE_iw=y
 # CONFIG_PACKAGE_wpad-mbedtls is not set
 # CONFIG_PACKAGE_wpad-wolfssl is not set
 
+# ---- 同网段无线中继（relayd 伪桥 / Relay Bridge） ----
+# 场景：这台 360T7 无线连主路由（STA -> wwan），自己再开 AP 或走 LAN 口，
+#       下游设备仍然拿主路由网段的 IP、由主路由下发 DHCP。
+# 原理：relayd 在二层改写 ARP/NDP 并转发 DHCP 广播，所以主路由不需要
+#       支持 WDS/4addr 或 802.11s mesh，普通家用主路由即可。
+# relayd 在源码树内（package/network/services/relayd），不依赖额外 feed；
+# luci-proto-relay 提供 LuCI 接口页里的「中继桥」协议选项。
+CONFIG_PACKAGE_relayd=y
+CONFIG_PACKAGE_luci-proto-relay=y
+
 # ---- 行为管理内核层 ----
 CONFIG_PACKAGE_kmod-fwx=y
 CONFIG_PACKAGE_kmod-shortcut-fe=y

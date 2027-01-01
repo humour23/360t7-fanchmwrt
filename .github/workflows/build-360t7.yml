@@ -105,7 +105,7 @@ jobs:
           tag="360t7-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
           gh release create "$tag" out/*.itb out/*.bin out/*.fip out/sha256sums \
             --title "FanchmWrt 360T7 ${tag#360t7-}" \
-            --notes "全功能 wpad-openssl（802.11k/v，11v BSS Transition 默认开启）。含普通 NAND 与 UBI 两个变体。源码 ${REF} @ $(cd "$SRC" && git rev-parse --short HEAD)。" \
+            --notes "全功能 wpad-openssl（802.11k/v，11v BSS Transition 默认开启）。内置 relayd + luci-proto-relay，可做同网段无线中继。含普通 NAND 与 UBI 两个变体。源码 ${REF} @ $(cd "$SRC" && git rev-parse --short HEAD)。" \
             || echo "release 发布失败（不影响 artifact）"
 
       - name: 上传编译日志

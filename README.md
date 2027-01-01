@@ -123,18 +123,18 @@ wifi reload
 ### 三、验证
 
 ```sh
-ps | grep -c '[r]elayd'          # 应有进程
-ubiname= ; ubus call network.interface.wwan status | grep -E 'up|address'
-iw dev                            # sta 接口已连上主路由、ap 接口已起来
-ip -4 addr show br-lan            # 下游拿到的是主路由网段
+ps | grep -c '[r]elayd'                                            # 应有 1 个进程
+ubus call network.interface.wwan status | grep -E 'up|address'     # wwan 已从主路由拿到地址
+iw dev                                                             # sta 已连上主路由、ap 已起来
+ip -4 route | grep default                                         # 默认网关 = 主路由 LAN 地址
 ```
 
-### 四、常见峠
+### 四、常见坑
 
-- **downstream 拿不到 IP**：检查 `lan` 的 DHCP 是否真的关了（`uci show dhcp.lan.ignore` 应为 `1`），并确认 `repeater_bridge` 里 `lan`、`wwan` 都勾上了。
-- **relayd 没起来**：`proto relay` 的接口里若写了一个不存在的网络名，relayd 会直接不启动（见 `/etc/init.d/relayd` 的 `resolve_network`）。先把 `wwan` 存在并 up 起来。
-- **主网只能看到中继设备、反过来访不到**：防火墙 `lan` 区的 `input`/`forward` 改 `ACCEPT`。
-- **速度只有一半**：单射频同时 STA+AP 会把时隙对半分，把 STA 和 AP 放到不同频段，或改用 WDS 二层桥。
+- **下游拿不到 IP**：先确认 `lan` 的 DHCP 真关了（`uci show dhcp.lan.ignore` 应为 `1`），并确认 `repeater_bridge` 里 `lan`、`wwan` 都勾上了。
+- **relayd 没起来**：`proto relay` 的接口里若写了不存在的网络名，relayd 会直接不启动（见 `/etc/init.d/relayd` 的 `resolve_network`）。先把 `wwan` 建好并 up 起来。
+- **主网能访问中继设备，反向访不到**：防火墙 `lan` 区的 `input`/`forward` 改 `ACCEPT`。
+- **速度只有一半**：单射频同时 STA+AP 会把时隙对半分；把 STA 和 AP 放到不同频段，或改用 WDS 二层桥。
 
 ## 怎么用
 
